@@ -1,0 +1,1063 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>Vellum — Private Fitness Club</title>
+
+<!-- PWA -->
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0B0D12">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Vellum">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192x192.png">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,400;9..144,500;9..144,600;9..144,700&family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --obsidian:#0B0D12;
+  --obsidian-2:#11141B;
+  --graphite:#1C2128;
+  --graphite-2:#252b35;
+  --bone:#F5F1E8;
+  --bone-dim:#cfc9bd;
+  --gold:#C9A961;
+  --gold-bright:#E2C383;
+  --sage:#7A8B7F;
+  --rust:#A85D3F;
+  --line: rgba(245,241,232,0.08);
+  --line-strong: rgba(245,241,232,0.14);
+  --radius: 20px;
+  --radius-sm: 12px;
+  --shadow: 0 20px 60px -20px rgba(0,0,0,0.7);
+}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+html,body{height:100%;}
+body{
+  font-family:'Inter',sans-serif;
+  background:var(--obsidian);
+  color:var(--bone);
+  overflow:hidden;
+  -webkit-font-smoothing:antialiased;
+}
+.app{
+  max-width:480px;
+  height:100vh;
+  margin:0 auto;
+  position:relative;
+  background:
+    radial-gradient(ellipse 600px 400px at 50% -10%, rgba(201,169,97,0.08), transparent 60%),
+    linear-gradient(180deg, var(--obsidian-2) 0%, var(--obsidian) 100%);
+  display:flex;
+  flex-direction:column;
+  overflow:hidden;
+}
+
+/* ===== STATUS / TOP ===== */
+.topbar{
+  display:flex; align-items:center; justify-content:space-between;
+  padding:18px 24px 10px;
+  flex-shrink:0;
+}
+.brand{
+  font-family:'Fraunces',serif;
+  font-size:20px; font-weight:600; letter-spacing:0.06em;
+  display:flex; align-items:center; gap:8px;
+}
+.brand .mark{
+  width:26px;height:26px;border-radius:50%;
+  border:1px solid var(--gold);
+  display:flex;align-items:center;justify-content:center;
+  font-size:12px; color:var(--gold);
+}
+.avatar-btn{
+  width:38px;height:38px;border-radius:50%;
+  background:linear-gradient(135deg,var(--gold),var(--rust));
+  display:flex;align-items:center;justify-content:center;
+  font-family:'Fraunces',serif; font-weight:600; font-size:15px; color:var(--obsidian);
+  cursor:pointer;
+  border:1px solid var(--line-strong);
+}
+
+/* ===== SCREENS ===== */
+.screen{
+  flex:1;
+  overflow-y:auto;
+  padding:8px 24px 110px;
+  display:none;
+  animation: fadeUp 0.45s cubic-bezier(.16,1,.3,1);
+}
+.screen.active{display:block;}
+.screen::-webkit-scrollbar{display:none;}
+@keyframes fadeUp{
+  from{opacity:0; transform:translateY(14px);}
+  to{opacity:1; transform:translateY(0);}
+}
+
+.eyebrow{
+  font-size:11px; letter-spacing:0.22em; text-transform:uppercase;
+  color:var(--gold); font-weight:600; margin-bottom:6px;
+  display:flex; align-items:center; gap:8px;
+}
+.eyebrow::before{content:''; width:14px; height:1px; background:var(--gold);}
+h1.page-title{
+  font-family:'Fraunces',serif; font-weight:500; font-size:32px;
+  line-height:1.15; letter-spacing:-0.01em; margin-bottom:4px;
+}
+.page-sub{
+  color:var(--bone-dim); font-size:13.5px; margin-bottom:22px; line-height:1.5;
+}
+
+/* ===== VITALITY RINGS (signature element) ===== */
+.rings-wrap{
+  position:relative;
+  width:240px; height:240px; margin:18px auto 8px;
+  display:flex; align-items:center; justify-content:center;
+}
+.rings-wrap svg{ transform:rotate(-90deg); }
+.ring-bg{ fill:none; stroke:var(--line); stroke-width:7; }
+.ring-fg{
+  fill:none; stroke-width:7; stroke-linecap:round;
+  transition: stroke-dashoffset 1.4s cubic-bezier(.16,1,.3,1);
+}
+.ring-center{
+  position:absolute; text-align:center;
+}
+.ring-center .num{
+  font-family:'Fraunces',serif; font-size:38px; font-weight:600;
+}
+.ring-center .lbl{
+  font-size:10px; letter-spacing:0.2em; text-transform:uppercase; color:var(--bone-dim); margin-top:2px;
+}
+.ring-legend{
+  display:flex; justify-content:center; gap:22px; margin:18px 0 26px;
+}
+.ring-legend .item{ display:flex; align-items:center; gap:6px; font-size:12px; color:var(--bone-dim);}
+.ring-legend .dot{ width:8px;height:8px;border-radius:50%; }
+
+/* ===== CARDS ===== */
+.card{
+  background:linear-gradient(155deg, var(--graphite-2), var(--graphite));
+  border:1px solid var(--line);
+  border-radius:var(--radius);
+  padding:20px;
+  margin-bottom:14px;
+  box-shadow:var(--shadow);
+  position:relative;
+  overflow:hidden;
+}
+.card.gold-edge::before{
+  content:''; position:absolute; inset:0;
+  border-radius:var(--radius);
+  border:1px solid transparent;
+  background:linear-gradient(135deg, rgba(201,169,97,0.5), transparent 40%) border-box;
+  -webkit-mask: linear-gradient(#fff 0 0) padding-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor; mask-composite: exclude;
+  pointer-events:none;
+}
+.row{display:flex; align-items:center; justify-content:space-between;}
+.card-title{ font-family:'Fraunces',serif; font-size:17px; font-weight:500; }
+.card-meta{ font-size:11px; color:var(--bone-dim); letter-spacing:0.05em; }
+
+/* Grid stats */
+.stat-grid{display:grid; grid-template-columns:repeat(2,1fr); gap:12px; margin-bottom:14px;}
+.stat-card{
+  background:var(--graphite); border:1px solid var(--line); border-radius:var(--radius-sm);
+  padding:16px;
+}
+.stat-card .icon{font-size:18px; margin-bottom:10px; display:block;}
+.stat-card .val{font-family:'Fraunces',serif; font-size:24px; font-weight:600;}
+.stat-card .lbl{font-size:11px; color:var(--bone-dim); letter-spacing:0.05em; margin-top:2px;}
+.stat-card .trend{font-size:11px; margin-top:8px; font-weight:500;}
+.trend.up{color:var(--sage);}
+.trend.down{color:var(--rust);}
+
+/* Buttons */
+.btn{
+  display:flex; align-items:center; justify-content:center; gap:8px;
+  border:none; border-radius:14px; cursor:pointer;
+  font-family:'Inter',sans-serif; font-weight:600; letter-spacing:0.02em;
+  transition: transform 0.15s ease, box-shadow 0.15s ease, opacity 0.2s;
+}
+.btn:active{transform:scale(0.97);}
+.btn-primary{
+  background:linear-gradient(135deg,var(--gold-bright),var(--gold));
+  color:var(--obsidian); padding:15px; font-size:14.5px; width:100%;
+  box-shadow:0 10px 30px -10px rgba(201,169,97,0.5);
+}
+.btn-ghost{
+  background:transparent; border:1px solid var(--line-strong);
+  color:var(--bone); padding:14px; font-size:13.5px; width:100%;
+}
+.btn-sm{ padding:9px 16px; font-size:12.5px; border-radius:10px; }
+
+/* ===== AI SCAN ===== */
+.scan-frame{
+  position:relative; border-radius:var(--radius); overflow:hidden;
+  aspect-ratio:3/4; background:linear-gradient(160deg,#1a1f29,#0e1117);
+  border:1px solid var(--line-strong); margin-bottom:16px;
+  display:flex; align-items:center; justify-content:center;
+}
+.scan-frame img{width:100%; height:100%; object-fit:cover; display:block;}
+.scan-corners span{
+  position:absolute; width:28px; height:28px;
+  border-color:var(--gold); border-style:solid; border-width:0;
+}
+.scan-corners .tl{top:14px;left:14px;border-top-width:2px;border-left-width:2px;border-radius:6px 0 0 0;}
+.scan-corners .tr{top:14px;right:14px;border-top-width:2px;border-right-width:2px;border-radius:0 6px 0 0;}
+.scan-corners .bl{bottom:14px;left:14px;border-bottom-width:2px;border-left-width:2px;border-radius:0 0 0 6px;}
+.scan-corners .br{bottom:14px;right:14px;border-bottom-width:2px;border-right-width:2px;border-radius:0 0 6px 0;}
+.scan-line{
+  position:absolute; left:8%; right:8%; height:2px;
+  background:linear-gradient(90deg,transparent, var(--gold), transparent);
+  box-shadow:0 0 12px var(--gold);
+  animation: scanmove 2.4s ease-in-out infinite;
+  opacity:0;
+}
+.scan-frame.scanning .scan-line{opacity:1;}
+@keyframes scanmove{
+  0%{top:8%;} 50%{top:92%;} 100%{top:8%;}
+}
+.scan-placeholder{
+  text-align:center; color:var(--bone-dim); padding:40px;
+}
+.scan-placeholder .ic{font-size:36px; margin-bottom:12px; display:block; opacity:0.6;}
+.scan-placeholder p{font-size:13px; line-height:1.6;}
+#fileInput{display:none;}
+
+.measure-tag{
+  position:absolute; background:rgba(11,13,18,0.85); backdrop-filter:blur(6px);
+  border:1px solid var(--line-strong); border-radius:8px; padding:5px 10px;
+  font-family:'JetBrains Mono',monospace; font-size:10.5px; color:var(--gold-bright);
+  white-space:nowrap; opacity:0; animation: tagIn 0.5s ease forwards;
+}
+@keyframes tagIn{from{opacity:0; transform:translateY(6px);} to{opacity:1; transform:translateY(0);}}
+
+/* Typing dots */
+.typing{display:inline-flex; gap:4px; align-items:center; padding:4px 0;}
+.typing span{
+  width:6px;height:6px;border-radius:50%; background:var(--gold);
+  animation: blink 1.2s infinite ease-in-out;
+}
+.typing span:nth-child(2){animation-delay:0.2s;}
+.typing span:nth-child(3){animation-delay:0.4s;}
+@keyframes blink{0%,80%,100%{opacity:0.25; transform:scale(0.8);} 40%{opacity:1; transform:scale(1);}}
+
+/* Analysis result */
+.analysis-block{animation: fadeUp 0.5s ease;}
+.analysis-block h3{
+  font-family:'Fraunces',serif; font-size:15px; font-weight:600; margin:18px 0 8px;
+  color:var(--gold-bright);
+}
+.analysis-block p, .analysis-block li{font-size:13px; line-height:1.7; color:var(--bone-dim);}
+.analysis-block ul{padding-left:18px; margin-top:4px;}
+.tag-row{display:flex; gap:8px; flex-wrap:wrap; margin:10px 0;}
+.tag{
+  background:rgba(201,169,97,0.12); border:1px solid rgba(201,169,97,0.35);
+  color:var(--gold-bright); font-size:11.5px; padding:6px 12px; border-radius:20px;
+  font-weight:500;
+}
+
+/* ===== BOTTOM NAV ===== */
+.bottomnav{
+  position:absolute; bottom:0; left:0; right:0;
+  background:rgba(17,20,27,0.85); backdrop-filter:blur(20px);
+  border-top:1px solid var(--line);
+  display:flex; justify-content:space-around;
+  padding:12px 8px calc(12px + env(safe-area-inset-bottom));
+  z-index:50;
+}
+.navitem{
+  display:flex; flex-direction:column; align-items:center; gap:5px;
+  color:var(--bone-dim); font-size:10px; letter-spacing:0.04em;
+  cursor:pointer; transition:color 0.2s; width:64px; text-transform:uppercase; font-weight:600;
+  position:relative; padding-top:4px;
+}
+.navitem .icon{font-size:19px; transition:transform 0.25s;}
+.navitem.active{color:var(--gold-bright);}
+.navitem.active .icon{transform:translateY(-2px);}
+.navitem .dot-ind{
+  position:absolute; top:-2px; width:4px;height:4px;border-radius:50%;
+  background:var(--gold-bright); opacity:0; transition:opacity 0.2s;
+}
+.navitem.active .dot-ind{opacity:1;}
+
+/* ===== WORKOUT LIST ===== */
+.exercise-item{
+  display:flex; align-items:center; gap:14px;
+  padding:14px 0; border-bottom:1px solid var(--line);
+}
+.exercise-item:last-child{border-bottom:none;}
+.ex-num{
+  font-family:'Fraunces',serif; font-size:20px; color:var(--gold); width:28px; flex-shrink:0; font-weight:500;
+}
+.ex-info{flex:1;}
+.ex-info .ex-name{font-size:14.5px; font-weight:600; margin-bottom:3px;}
+.ex-info .ex-meta{font-size:11.5px; color:var(--bone-dim);}
+.ex-check{
+  width:26px; height:26px; border-radius:50%; border:1.5px solid var(--line-strong);
+  display:flex; align-items:center; justify-content:center; cursor:pointer; flex-shrink:0;
+  transition: all 0.25s;
+  font-size:13px; color:transparent;
+}
+.ex-check.done{background:var(--sage); border-color:var(--sage); color:var(--obsidian);}
+
+/* progress bar */
+.pbar{ height:5px; background:var(--line); border-radius:4px; overflow:hidden; margin-top:8px;}
+.pbar-fill{ height:100%; border-radius:4px; background:linear-gradient(90deg,var(--gold),var(--gold-bright)); transition:width 1.2s cubic-bezier(.16,1,.3,1);}
+
+/* Diet meal cards */
+.meal-card{display:flex; gap:14px; align-items:center; padding:14px; border-radius:var(--radius-sm); background:var(--graphite); border:1px solid var(--line); margin-bottom:10px;}
+.meal-thumb{
+  width:54px; height:54px; border-radius:12px; flex-shrink:0;
+  display:flex; align-items:center; justify-content:center; font-size:22px;
+  background:linear-gradient(135deg, rgba(201,169,97,0.18), rgba(122,139,127,0.12));
+}
+.meal-info{flex:1;}
+.meal-info .meal-name{font-size:14px; font-weight:600;}
+.meal-info .meal-macro{font-size:11px; color:var(--bone-dim); margin-top:3px; font-family:'JetBrains Mono',monospace;}
+.meal-cal{font-family:'Fraunces',serif; font-size:17px; font-weight:600; color:var(--gold-bright);}
+
+/* Modal / sheet */
+.sheet-overlay{
+  position:absolute; inset:0; background:rgba(0,0,0,0.6); backdrop-filter:blur(4px);
+  z-index:90; opacity:0; pointer-events:none; transition:opacity 0.3s;
+}
+.sheet-overlay.show{opacity:1; pointer-events:all;}
+.sheet{
+  position:absolute; left:0; right:0; bottom:0;
+  background:var(--obsidian-2); border-radius:24px 24px 0 0;
+  border-top:1px solid var(--line-strong);
+  padding:22px 24px calc(24px + env(safe-area-inset-bottom));
+  transform:translateY(100%); transition:transform 0.4s cubic-bezier(.16,1,.3,1);
+  z-index:91; max-height:80vh; overflow-y:auto;
+}
+.sheet.show{transform:translateY(0);}
+.sheet-handle{width:36px; height:4px; background:var(--line-strong); border-radius:4px; margin:0 auto 18px;}
+
+/* form */
+.field{margin-bottom:14px;}
+.field label{font-size:11px; letter-spacing:0.1em; text-transform:uppercase; color:var(--bone-dim); display:block; margin-bottom:6px; font-weight:600;}
+.field input, .field select, .field textarea{
+  width:100%; background:var(--graphite); border:1px solid var(--line-strong); border-radius:10px;
+  padding:12px 14px; color:var(--bone); font-size:14px; font-family:'Inter',sans-serif;
+}
+.field input:focus, .field select:focus, .field textarea:focus{outline:none; border-color:var(--gold);}
+.seg{display:flex; gap:8px;}
+.seg-opt{
+  flex:1; text-align:center; padding:10px; border-radius:10px; border:1px solid var(--line-strong);
+  font-size:12.5px; cursor:pointer; transition:all 0.2s; font-weight:500;
+}
+.seg-opt.active{background:rgba(201,169,97,0.15); border-color:var(--gold); color:var(--gold-bright);}
+
+/* toast */
+.toast{
+  position:absolute; top:18px; left:50%; transform:translateX(-50%) translateY(-60px);
+  background:var(--graphite-2); border:1px solid var(--gold); border-radius:30px;
+  padding:11px 22px; font-size:12.5px; font-weight:600; z-index:200;
+  display:flex; align-items:center; gap:8px; box-shadow:var(--shadow);
+  transition: transform 0.4s cubic-bezier(.16,1,.3,1);
+}
+.toast.show{transform:translateX(-50%) translateY(0);}
+
+/* progress chart bars */
+.chart{display:flex; align-items:flex-end; gap:8px; height:120px; margin:18px 0 8px; padding:0 4px;}
+.chart .bar{flex:1; background:linear-gradient(180deg,var(--gold-bright),var(--gold)); border-radius:6px 6px 2px 2px; position:relative; min-height:6px; transition:height 1s cubic-bezier(.16,1,.3,1);}
+.chart .bar.muted{background:var(--graphite-2); border:1px solid var(--line-strong);}
+.chart-labels{display:flex; gap:8px; padding:0 4px;}
+.chart-labels span{flex:1; text-align:center; font-size:10px; color:var(--bone-dim); letter-spacing:0.05em;}
+
+/* hero */
+.hero-card{
+  background:
+    radial-gradient(circle at 100% 0%, rgba(201,169,97,0.18), transparent 50%),
+    linear-gradient(150deg,var(--graphite-2), var(--obsidian-2));
+  border:1px solid var(--line-strong); border-radius:var(--radius); padding:24px; margin-bottom:18px;
+  position:relative; overflow:hidden;
+}
+.hero-card .quote{font-family:'Fraunces',serif; font-style:italic; font-size:18px; line-height:1.5; margin-bottom:14px;}
+.hero-card .by{font-size:11px; letter-spacing:0.15em; text-transform:uppercase; color:var(--gold);}
+
+/* loader full */
+.loader-screen{
+  display:flex; flex-direction:column; align-items:center; justify-content:center; height:100%;
+  text-align:center; padding:40px;
+}
+.loader-screen .ring{
+  width:64px;height:64px;border-radius:50%; border:2px solid var(--line);
+  border-top-color:var(--gold); animation:spin 1s linear infinite; margin-bottom:24px;
+}
+@keyframes spin{to{transform:rotate(360deg);}}
+
+/* gold spinner small */
+.spinner-sm{width:16px;height:16px;border-radius:50%;border:2px solid rgba(11,13,18,0.2);border-top-color:var(--obsidian);animation:spin 0.7s linear infinite;}
+
+::-webkit-scrollbar{width:0;}
+a{color:inherit;}
+
+/* ===== SPLASH SCREEN ===== */
+.splash{
+  position:fixed; inset:0; z-index:1000;
+  background:
+    radial-gradient(ellipse 600px 400px at 50% 30%, rgba(201,169,97,0.12), transparent 60%),
+    var(--obsidian);
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+  transition: opacity 0.6s ease, visibility 0.6s ease;
+}
+.splash.hide{opacity:0; visibility:hidden; pointer-events:none;}
+.splash-mark{
+  width:84px; height:84px; border-radius:50%;
+  border:1.5px solid var(--gold);
+  display:flex; align-items:center; justify-content:center;
+  font-family:'Fraunces',serif; font-size:34px; color:var(--gold);
+  margin-bottom:18px;
+  animation: splashPulse 1.8s ease-in-out infinite;
+}
+@keyframes splashPulse{
+  0%,100%{ box-shadow:0 0 0 0 rgba(201,169,97,0.0); }
+  50%{ box-shadow:0 0 0 14px rgba(201,169,97,0.06); }
+}
+.splash-name{
+  font-family:'Fraunces',serif; font-size:24px; letter-spacing:0.18em; font-weight:600;
+}
+.splash-tag{
+  font-size:11px; letter-spacing:0.25em; text-transform:uppercase; color:var(--bone-dim); margin-top:10px;
+}
+
+/* ===== INSTALL BANNER ===== */
+.install-banner{
+  position:absolute; left:14px; right:14px; bottom:96px;
+  background:linear-gradient(135deg, var(--graphite-2), var(--graphite));
+  border:1px solid var(--gold); border-radius:16px;
+  padding:14px 16px; display:flex; align-items:center; gap:12px;
+  box-shadow:var(--shadow); z-index:60;
+  transform:translateY(120%); transition:transform 0.5s cubic-bezier(.16,1,.3,1);
+}
+.install-banner.show{transform:translateY(0);}
+.install-banner .ic{
+  width:40px; height:40px; border-radius:10px; flex-shrink:0;
+  background:var(--obsidian); border:1px solid var(--line-strong);
+  display:flex; align-items:center; justify-content:center;
+  font-family:'Fraunces',serif; color:var(--gold); font-weight:600; font-size:16px;
+}
+.install-banner .txt{flex:1;}
+.install-banner .txt .t1{font-size:13px; font-weight:600;}
+.install-banner .txt .t2{font-size:11px; color:var(--bone-dim); margin-top:2px;}
+.install-banner button{
+  background:var(--gold); color:var(--obsidian); border:none; border-radius:8px;
+  padding:8px 14px; font-size:12px; font-weight:700; cursor:pointer; flex-shrink:0;
+}
+.install-banner .close{
+  position:absolute; top:6px; right:8px; color:var(--bone-dim); font-size:14px;
+  cursor:pointer; padding:4px;
+}
+
+/* offline badge */
+.offline-badge{
+  position:absolute; top:60px; left:50%; transform:translateX(-50%) translateY(-40px);
+  background:var(--rust); color:var(--bone); font-size:11px; font-weight:600;
+  padding:6px 16px; border-radius:20px; z-index:150;
+  transition:transform 0.4s ease; letter-spacing:0.05em;
+}
+.offline-badge.show{transform:translateX(-50%) translateY(0);}
+</style>
+</head>
+<body>
+
+<!-- SPLASH SCREEN -->
+<div class="splash" id="splash">
+  <div class="splash-mark">V</div>
+  <div class="splash-name">VELLUM</div>
+  <div class="splash-tag">Private Fitness Club</div>
+</div>
+
+<!-- OFFLINE BADGE -->
+<div class="offline-badge" id="offlineBadge">⚠ You're offline — showing cached data</div>
+
+<div class="app" id="app">
+
+  <!-- TOP BAR -->
+  <div class="topbar">
+    <div class="brand"><span class="mark">V</span> VELLUM</div>
+    <div class="avatar-btn" onclick="openProfile()">S</div>
+  </div>
+
+  <!-- ============ HOME SCREEN ============ -->
+  <div class="screen active" id="screen-home">
+    <div class="eyebrow">Friday, 12 June</div>
+    <h1 class="page-title">Good evening,<br>Sameer.</h1>
+    <p class="page-sub">Your vitality is tracking 8% above your weekly average. Day 12 of your Recomposition Programme.</p>
+
+    <div class="rings-wrap">
+      <svg width="240" height="240" viewBox="0 0 240 240">
+        <circle class="ring-bg" cx="120" cy="120" r="108"/>
+        <circle class="ring-fg" id="ringMove" cx="120" cy="120" r="108" stroke="#A85D3F" stroke-dasharray="678" stroke-dashoffset="678"/>
+        <circle class="ring-bg" cx="120" cy="120" r="88"/>
+        <circle class="ring-fg" id="ringMeal" cx="120" cy="120" r="88" stroke="#C9A961" stroke-dasharray="553" stroke-dashoffset="553"/>
+        <circle class="ring-bg" cx="120" cy="120" r="68"/>
+        <circle class="ring-fg" id="ringWater" cx="120" cy="120" r="68" stroke="#7A8B7F" stroke-dasharray="427" stroke-dashoffset="427"/>
+      </svg>
+      <div class="ring-center">
+        <div class="num">1,840</div>
+        <div class="lbl">Kcal Burned</div>
+      </div>
+    </div>
+    <div class="ring-legend">
+      <div class="item"><div class="dot" style="background:#A85D3F"></div>Move 78%</div>
+      <div class="item"><div class="dot" style="background:#C9A961"></div>Meals 92%</div>
+      <div class="item"><div class="dot" style="background:#7A8B7F"></div>Water 60%</div>
+    </div>
+
+    <div class="stat-grid">
+      <div class="stat-card">
+        <span class="icon">🔥</span>
+        <div class="val">12</div>
+        <div class="lbl">Day Streak</div>
+        <div class="trend up">↑ Personal best</div>
+      </div>
+      <div class="stat-card">
+        <span class="icon">⚖️</span>
+        <div class="val">74.2 kg</div>
+        <div class="lbl">Current Weight</div>
+        <div class="trend down">↓ 0.6 kg this week</div>
+      </div>
+      <div class="stat-card">
+        <span class="icon">💧</span>
+        <div class="val">1.8 L</div>
+        <div class="lbl">Hydration</div>
+        <div class="trend up">3 of 5 glasses</div>
+      </div>
+      <div class="stat-card">
+        <span class="icon">😴</span>
+        <div class="val">7h 12m</div>
+        <div class="lbl">Recovery Sleep</div>
+        <div class="trend up">↑ Good quality</div>
+      </div>
+    </div>
+
+    <div class="card gold-edge">
+      <div class="row" style="margin-bottom:12px;">
+        <div>
+          <div class="card-title">Today's Programme</div>
+          <div class="card-meta">Push Day · Chest, Shoulders, Triceps · 52 min</div>
+        </div>
+        <div style="font-size:24px;">🏋️</div>
+      </div>
+      <div class="pbar"><div class="pbar-fill" style="width:0%" id="todayProg"></div></div>
+      <div style="margin-top:14px;">
+        <button class="btn btn-primary" onclick="go('workout')">Begin Session</button>
+      </div>
+    </div>
+
+    <div class="hero-card">
+      <div class="quote">"Discipline is choosing between what you want now and what you want most."</div>
+      <div class="by">— Daily Reflection</div>
+    </div>
+
+    <div class="card" style="text-align:center; cursor:pointer;" onclick="go('scan')">
+      <div style="font-size:28px; margin-bottom:8px;">✨</div>
+      <div class="card-title" style="margin-bottom:4px;">AI Body Composition Scan</div>
+      <div class="card-meta">Upload a photo to receive a tailored physique analysis</div>
+    </div>
+  </div>
+
+  <!-- ============ WORKOUT SCREEN ============ -->
+  <div class="screen" id="screen-workout">
+    <div class="eyebrow">Programme · Week 2</div>
+    <h1 class="page-title">Push Day</h1>
+    <p class="page-sub">Chest, shoulders & triceps. Focus on controlled eccentrics — 3 second negatives throughout.</p>
+
+    <div class="card">
+      <div class="row" style="margin-bottom:6px;">
+        <div class="card-title">Session Progress</div>
+        <div class="card-meta" id="sessionCount">0 / 6 complete</div>
+      </div>
+      <div class="pbar"><div class="pbar-fill" id="sessionBar" style="width:0%"></div></div>
+    </div>
+
+    <div class="card">
+      <div id="exerciseList"></div>
+    </div>
+
+    <button class="btn btn-ghost" onclick="generateWorkout()" id="genWorkoutBtn">
+      ✨ Generate New Programme with AI
+    </button>
+  </div>
+
+  <!-- ============ AI SCAN SCREEN ============ -->
+  <div class="screen" id="screen-scan">
+    <div class="eyebrow">AI Composition Analysis</div>
+    <h1 class="page-title">Body Scan</h1>
+    <p class="page-sub">Upload a clear, well-lit full-body photo (front-facing, fitted clothing). Vellum's AI will assess body type, posture, proportions, and provide tailored guidance.</p>
+
+    <div class="scan-frame" id="scanFrame">
+      <div class="scan-placeholder" id="scanPlaceholder">
+        <span class="ic">📷</span>
+        <p>No photo selected yet.<br>Tap below to upload from your gallery.</p>
+      </div>
+      <div class="scan-corners">
+        <span class="tl"></span><span class="tr"></span><span class="bl"></span><span class="br"></span>
+      </div>
+      <div class="scan-line"></div>
+    </div>
+
+    <input type="file" id="fileInput" accept="image/*" onchange="handleUpload(event)">
+    <button class="btn btn-primary" onclick="document.getElementById('fileInput').click()" id="uploadBtn">📤 Upload Photo</button>
+    <div style="height:10px;"></div>
+    <button class="btn btn-ghost" id="analyzeBtn" style="display:none;" onclick="runAnalysis()">✨ Run AI Analysis</button>
+
+    <div id="analysisResult" style="margin-top:18px;"></div>
+  </div>
+
+  <!-- ============ DIET SCREEN ============ -->
+  <div class="screen" id="screen-diet">
+    <div class="eyebrow">Nutrition · Day 12</div>
+    <h1 class="page-title">Today's Plate</h1>
+    <p class="page-sub">2,180 kcal target · Recomposition phase · High protein, moderate carb cycling</p>
+
+    <div class="stat-grid">
+      <div class="stat-card"><span class="icon">🥩</span><div class="val">142g</div><div class="lbl">Protein</div></div>
+      <div class="stat-card"><span class="icon">🍚</span><div class="val">198g</div><div class="lbl">Carbs</div></div>
+      <div class="stat-card"><span class="icon">🥑</span><div class="val">68g</div><div class="lbl">Fats</div></div>
+      <div class="stat-card"><span class="icon">🔥</span><div class="val">1,870</div><div class="lbl">Consumed</div></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title" style="margin-bottom:12px;">Meal Plan</div>
+      <div class="meal-card">
+        <div class="meal-thumb">🍳</div>
+        <div class="meal-info"><div class="meal-name">Masala Egg Whites & Oats</div><div class="meal-macro">P 32g · C 38g · F 9g</div></div>
+        <div class="meal-cal">410</div>
+      </div>
+      <div class="meal-card">
+        <div class="meal-thumb">🥗</div>
+        <div class="meal-info"><div class="meal-name">Grilled Paneer Power Bowl</div><div class="meal-macro">P 38g · C 45g · F 18g</div></div>
+        <div class="meal-cal">520</div>
+      </div>
+      <div class="meal-card">
+        <div class="meal-thumb">🍗</div>
+        <div class="meal-info"><div class="meal-name">Tandoori Chicken & Quinoa</div><div class="meal-macro">P 48g · C 52g · F 14g</div></div>
+        <div class="meal-cal">580</div>
+      </div>
+      <div class="meal-card">
+        <div class="meal-thumb">🥤</div>
+        <div class="meal-info"><div class="meal-name">Whey + Banana Shake</div><div class="meal-macro">P 24g · C 30g · F 4g</div></div>
+        <div class="meal-cal">280</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title" style="margin-bottom:10px;">✨ Ask the AI Nutritionist</div>
+      <div class="field">
+        <textarea id="dietQuery" rows="3" placeholder="e.g. Suggest a high-protein vegetarian dinner under 500 kcal for a bulking phase, using ingredients common in India."></textarea>
+      </div>
+      <button class="btn btn-primary" onclick="askNutritionist()" id="dietBtn">Generate Suggestion</button>
+      <div id="dietResult" style="margin-top:14px;"></div>
+    </div>
+  </div>
+
+  <!-- ============ PROGRESS SCREEN ============ -->
+  <div class="screen" id="screen-progress">
+    <div class="eyebrow">Analytics</div>
+    <h1 class="page-title">Your Progress</h1>
+    <p class="page-sub">Twelve weeks of consistent, compounding work.</p>
+
+    <div class="card">
+      <div class="card-title" style="margin-bottom:4px;">Weekly Training Volume</div>
+      <div class="card-meta">Sets completed per week</div>
+      <div class="chart" id="volChart"></div>
+      <div class="chart-labels"><span>W1</span><span>W2</span><span>W3</span><span>W4</span><span>W5</span><span>W6</span><span>W7</span></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title" style="margin-bottom:4px;">Bodyweight Trend</div>
+      <div class="card-meta">−2.4 kg over 6 weeks · −1.1% body fat</div>
+      <div class="chart" id="weightChart"></div>
+      <div class="chart-labels"><span>W1</span><span>W2</span><span>W3</span><span>W4</span><span>W5</span><span>W6</span><span>W7</span></div>
+    </div>
+
+    <div class="card">
+      <div class="row" style="margin-bottom:14px;"><div class="card-title">Personal Records</div></div>
+      <div class="exercise-item"><div class="ex-num">①</div><div class="ex-info"><div class="ex-name">Bench Press</div><div class="ex-meta">80 kg × 5 reps</div></div><div class="trend up">↑ 7.5kg</div></div>
+      <div class="exercise-item"><div class="ex-num">②</div><div class="ex-info"><div class="ex-name">Deadlift</div><div class="ex-meta">130 kg × 3 reps</div></div><div class="trend up">↑ 10kg</div></div>
+      <div class="exercise-item"><div class="ex-num">③</div><div class="ex-info"><div class="ex-name">Squat</div><div class="ex-meta">105 kg × 5 reps</div></div><div class="trend up">↑ 5kg</div></div>
+    </div>
+  </div>
+
+  <!-- ============ TOAST ============ -->
+  <div class="toast" id="toast"></div>
+
+  <!-- ============ PROFILE SHEET ============ -->
+  <div class="sheet-overlay" id="sheetOverlay" onclick="closeSheet()"></div>
+  <div class="sheet" id="profileSheet">
+    <div class="sheet-handle"></div>
+    <div style="text-align:center; margin-bottom:18px;">
+      <div class="avatar-btn" style="width:64px;height:64px; font-size:24px; margin:0 auto 10px;">S</div>
+      <div class="card-title">Sameer</div>
+      <div class="card-meta">Member since June 2026 · Vellum Black Tier</div>
+    </div>
+    <div class="field"><label>Height (cm)</label><input type="number" value="178"></div>
+    <div class="field"><label>Weight (kg)</label><input type="number" value="74.2"></div>
+    <div class="field">
+      <label>Primary Goal</label>
+      <div class="seg">
+        <div class="seg-opt active">Recomposition</div>
+        <div class="seg-opt">Bulk</div>
+        <div class="seg-opt">Cut</div>
+      </div>
+    </div>
+    <div class="field">
+      <label>Dietary Preference</label>
+      <div class="seg">
+        <div class="seg-opt">Veg</div>
+        <div class="seg-opt active">Non-Veg</div>
+        <div class="seg-opt">Vegan</div>
+      </div>
+    </div>
+    <button class="btn btn-primary" onclick="closeSheet(); showToast('Profile updated')">Save Changes</button>
+  </div>
+
+  <!-- ============ INSTALL BANNER ============ -->
+  <div class="install-banner" id="installBanner">
+    <div class="close" onclick="dismissInstall()">✕</div>
+    <div class="ic">V</div>
+    <div class="txt">
+      <div class="t1">Install Vellum</div>
+      <div class="t2">Add to your home screen for the full app experience</div>
+    </div>
+    <button onclick="triggerInstall()">Install</button>
+  </div>
+
+  <!-- ============ BOTTOM NAV ============ -->
+  <div class="bottomnav">
+    <div class="navitem active" data-screen="home" onclick="go('home')"><div class="dot-ind"></div><div class="icon">⌂</div>Home</div>
+    <div class="navitem" data-screen="workout" onclick="go('workout')"><div class="dot-ind"></div><div class="icon">🏋</div>Train</div>
+    <div class="navitem" data-screen="scan" onclick="go('scan')"><div class="dot-ind"></div><div class="icon">✦</div>AI Scan</div>
+    <div class="navitem" data-screen="diet" onclick="go('diet')"><div class="dot-ind"></div><div class="icon">◷</div>Nutrition</div>
+    <div class="navitem" data-screen="progress" onclick="go('progress')"><div class="dot-ind"></div><div class="icon">▲</div>Progress</div>
+  </div>
+
+</div>
+
+<script>
+/* ============ NAVIGATION ============ */
+function go(name){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById('screen-'+name).classList.add('active');
+  document.querySelectorAll('.navitem').forEach(n=>n.classList.remove('active'));
+  document.querySelector(`.navitem[data-screen="${name}"]`).classList.add('active');
+  document.getElementById('screen-'+name).scrollTop = 0;
+}
+
+function openProfile(){
+  document.getElementById('sheetOverlay').classList.add('show');
+  document.getElementById('profileSheet').classList.add('show');
+}
+function closeSheet(){
+  document.getElementById('sheetOverlay').classList.remove('show');
+  document.getElementById('profileSheet').classList.remove('show');
+}
+document.querySelectorAll('.seg-opt').forEach(opt=>{
+  opt.addEventListener('click',()=>{
+    opt.parentElement.querySelectorAll('.seg-opt').forEach(o=>o.classList.remove('active'));
+    opt.classList.add('active');
+  });
+});
+
+function showToast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = '✓  '+msg;
+  t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'), 2200);
+}
+
+/* ============ RINGS ANIMATION ON LOAD ============ */
+window.addEventListener('load',()=>{
+  setTimeout(()=>{
+    document.getElementById('ringMove').style.strokeDashoffset = 678 * (1-0.78);
+    document.getElementById('ringMeal').style.strokeDashoffset = 553 * (1-0.92);
+    document.getElementById('ringWater').style.strokeDashoffset = 427 * (1-0.60);
+    document.getElementById('todayProg').style.width = '0%';
+  }, 300);
+
+  // charts
+  const vol = [62,68,71,75,80,85,89];
+  const maxVol = Math.max(...vol);
+  document.getElementById('volChart').innerHTML = vol.map(v=>`<div class="bar" style="height:${(v/maxVol*100)}%"></div>`).join('');
+
+  const wt = [76.6,76.2,75.8,75.3,75.0,74.6,74.2];
+  const maxWt = Math.max(...wt), minWt = Math.min(...wt);
+  document.getElementById('weightChart').innerHTML = wt.map(v=>{
+    const pct = 25 + ((v-minWt)/(maxWt-minWt))*75;
+    return `<div class="bar" style="height:${pct}%"></div>`;
+  }).join('');
+});
+
+/* ============ WORKOUT ============ */
+let exercises = [
+  {name:"Incline Barbell Bench Press", meta:"4 sets × 6–8 reps · 2 min rest"},
+  {name:"Seated Dumbbell Shoulder Press", meta:"3 sets × 8–10 reps · 90s rest"},
+  {name:"Cable Chest Fly", meta:"3 sets × 12–15 reps · 60s rest"},
+  {name:"Lateral Raises", meta:"4 sets × 15 reps · 45s rest"},
+  {name:"Overhead Tricep Extension", meta:"3 sets × 10–12 reps · 60s rest"},
+  {name:"Tricep Dips", meta:"3 sets × to failure · 60s rest"},
+];
+function renderExercises(){
+  const list = document.getElementById('exerciseList');
+  list.innerHTML = exercises.map((ex,i)=>`
+    <div class="exercise-item">
+      <div class="ex-num">${String(i+1).padStart(2,'0')}</div>
+      <div class="ex-info"><div class="ex-name">${ex.name}</div><div class="ex-meta">${ex.meta}</div></div>
+      <div class="ex-check" data-i="${i}" onclick="toggleEx(${i})">✓</div>
+    </div>
+  `).join('');
+  updateSessionProgress();
+}
+function toggleEx(i){
+  const el = document.querySelector(`.ex-check[data-i="${i}"]`);
+  el.classList.toggle('done');
+  updateSessionProgress();
+}
+function updateSessionProgress(){
+  const total = document.querySelectorAll('.ex-check').length;
+  const done = document.querySelectorAll('.ex-check.done').length;
+  document.getElementById('sessionCount').textContent = `${done} / ${total} complete`;
+  document.getElementById('sessionBar').style.width = (done/total*100)+'%';
+  document.getElementById('todayProg').style.width = (done/total*100)+'%';
+  if(done===total && total>0) showToast('Session complete — great work');
+}
+renderExercises();
+
+async function generateWorkout(){
+  const btn = document.getElementById('genWorkoutBtn');
+  btn.innerHTML = '<div class="spinner-sm" style="border-top-color:var(--bone); border-color:rgba(255,255,255,0.2);"></div> Generating...';
+  btn.disabled = true;
+  try{
+    const res = await fetch("https://api.anthropic.com/v1/messages",{
+      method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body: JSON.stringify({
+        model:"claude-sonnet-4-6",
+        max_tokens:1000,
+        messages:[{role:"user", content:"Generate a 6-exercise gym workout for a 'Pull Day' (back, biceps, rear delts) for an intermediate lifter. Return ONLY a JSON array, no markdown, no preamble, with objects of shape: {\"name\": string, \"meta\": string (sets x reps and rest time, concise)}."}]
+      })
+    });
+    const data = await res.json();
+    const text = data.content.map(c=>c.text||"").join("");
+    const clean = text.replace(/```json|```/g,"").trim();
+    const parsed = JSON.parse(clean);
+    exercises = parsed;
+    renderExercises();
+    document.querySelector('.page-title').textContent = 'Pull Day';
+    showToast('New programme generated');
+  }catch(e){
+    showToast('Could not generate — try again');
+  }finally{
+    btn.innerHTML = '✨ Generate New Programme with AI';
+    btn.disabled = false;
+  }
+}
+
+/* ============ AI SCAN ============ */
+let uploadedImageBase64 = null;
+let uploadedMediaType = null;
+
+function handleUpload(e){
+  const file = e.target.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = function(ev){
+    const dataUrl = ev.target.result;
+    uploadedMediaType = file.type;
+    uploadedImageBase64 = dataUrl.split(',')[1];
+
+    const frame = document.getElementById('scanFrame');
+    document.getElementById('scanPlaceholder').remove ? null : null;
+    frame.innerHTML = `
+      <img src="${dataUrl}">
+      <div class="scan-corners"><span class="tl"></span><span class="tr"></span><span class="bl"></span><span class="br"></span></div>
+      <div class="scan-line"></div>
+    `;
+    document.getElementById('analyzeBtn').style.display = 'flex';
+    document.getElementById('uploadBtn').textContent = '📤 Replace Photo';
+    document.getElementById('analysisResult').innerHTML = '';
+  };
+  reader.readAsDataURL(file);
+}
+
+async function runAnalysis(){
+  if(!uploadedImageBase64) return;
+  const btn = document.getElementById('analyzeBtn');
+  const frame = document.getElementById('scanFrame');
+  frame.classList.add('scanning');
+  btn.innerHTML = '<div class="spinner-sm" style="border-color:rgba(245,241,232,0.2); border-top-color:var(--gold);"></div> Analyzing...';
+  btn.disabled = true;
+  document.getElementById('analysisResult').innerHTML = `
+    <div class="card" style="text-align:center; padding:30px;">
+      <div class="typing"><span></span><span></span><span></span></div>
+      <div class="card-meta" style="margin-top:10px;">Vellum AI is examining posture, proportions and composition...</div>
+    </div>`;
+
+  try{
+    const res = await fetch("https://api.anthropic.com/v1/messages",{
+      method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body: JSON.stringify({
+        model:"claude-sonnet-4-6",
+        max_tokens:1000,
+        messages:[{
+          role:"user",
+          content:[
+            {type:"image", source:{type:"base64", media_type: uploadedMediaType, data: uploadedImageBase64}},
+            {type:"text", text:"You are a supportive, expert fitness coach and physique analyst writing for a private fitness app called Vellum. Looking at this photo, give a respectful, encouraging, body-positive assessment. Respond ONLY in JSON, no markdown, with this exact shape: {\"bodyType\": string (e.g. Mesomorph, Ectomorph, Endomorph, or a blend), \"posture\": string (brief, kind observations), \"proportions\": string (brief notes on symmetry/proportions, framed positively), \"focusAreas\": [array of 3 short strings, areas to develop], \"strengths\": [array of 2 short strings], \"recommendation\": string (2-3 sentences, encouraging training/diet direction). Keep all language tasteful, supportive, never body-shaming, and avoid any precise numeric body-fat percentage claims since this can't be measured accurately from a photo — speak in general qualitative terms instead."}
+          ]
+        }]
+      })
+    });
+    const data = await res.json();
+    const text = data.content.map(c=>c.text||"").join("");
+    const clean = text.replace(/```json|```/g,"").trim();
+    const r = JSON.parse(clean);
+
+    document.getElementById('analysisResult').innerHTML = `
+      <div class="card gold-edge analysis-block">
+        <div class="eyebrow">AI Assessment</div>
+        <div class="card-title" style="margin-bottom:10px;">${r.bodyType}</div>
+        <h3>Posture</h3><p>${r.posture}</p>
+        <h3>Proportions</h3><p>${r.proportions}</p>
+        <h3>Strengths</h3>
+        <div class="tag-row">${r.strengths.map(s=>`<span class="tag">${s}</span>`).join('')}</div>
+        <h3>Focus Areas</h3>
+        <div class="tag-row">${r.focusAreas.map(s=>`<span class="tag">${s}</span>`).join('')}</div>
+        <h3>Recommendation</h3><p>${r.recommendation}</p>
+      </div>
+    `;
+    showToast('Analysis complete');
+  }catch(e){
+    document.getElementById('analysisResult').innerHTML = `
+      <div class="card" style="text-align:center;">
+        <div class="card-meta">Analysis could not be completed. Please try another photo.</div>
+      </div>`;
+  }finally{
+    frame.classList.remove('scanning');
+    btn.innerHTML = '✨ Run AI Analysis';
+    btn.disabled = false;
+  }
+}
+
+/* ============ PWA: SPLASH SCREEN ============ */
+window.addEventListener('load', () => {
+  setTimeout(() => {
+    document.getElementById('splash').classList.add('hide');
+  }, 1100);
+});
+
+/* ============ PWA: SERVICE WORKER ============ */
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  });
+}
+
+/* ============ PWA: INSTALL PROMPT ============ */
+let deferredInstallEvent = null;
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  deferredInstallEvent = e;
+  if (!localStorage_getInstallDismissed()) {
+    setTimeout(() => {
+      document.getElementById('installBanner').classList.add('show');
+    }, 2500);
+  }
+});
+
+function localStorage_getInstallDismissed(){
+  try { return sessionStorage.getItem('vellum_install_dismissed') === '1'; }
+  catch(e){ return false; }
+}
+
+function triggerInstall(){
+  if (deferredInstallEvent){
+    deferredInstallEvent.prompt();
+    deferredInstallEvent.userChoice.then(() => {
+      document.getElementById('installBanner').classList.remove('show');
+    });
+  } else {
+    // iOS / unsupported: show manual instructions
+    showToast('Tap Share → Add to Home Screen');
+    document.getElementById('installBanner').classList.remove('show');
+  }
+}
+function dismissInstall(){
+  document.getElementById('installBanner').classList.remove('show');
+  try { sessionStorage.setItem('vellum_install_dismissed','1'); } catch(e){}
+}
+window.addEventListener('appinstalled', () => {
+  document.getElementById('installBanner').classList.remove('show');
+  showToast('Vellum installed');
+});
+
+/* iOS Safari: no beforeinstallprompt — show banner manually if not already standalone */
+if (/iPhone|iPad|iPod/.test(navigator.userAgent) && !window.navigator.standalone) {
+  if (!localStorage_getInstallDismissed()){
+    setTimeout(() => {
+      document.getElementById('installBanner').classList.add('show');
+    }, 2500);
+  }
+}
+
+/* ============ PWA: OFFLINE DETECTION ============ */
+function updateOnlineStatus(){
+  const badge = document.getElementById('offlineBadge');
+  if (!navigator.onLine){
+    badge.classList.add('show');
+  } else {
+    badge.classList.remove('show');
+  }
+}
+window.addEventListener('online', updateOnlineStatus);
+window.addEventListener('offline', updateOnlineStatus);
+updateOnlineStatus();
+
+/* ============ AI NUTRITIONIST ============ */
+async function askNutritionist(){
+  const q = document.getElementById('dietQuery').value.trim();
+  if(!q){ showToast('Type a question first'); return; }
+  const btn = document.getElementById('dietBtn');
+  btn.innerHTML = '<div class="spinner-sm"></div> Thinking...';
+  btn.disabled = true;
+  document.getElementById('dietResult').innerHTML = `
+    <div class="card" style="padding:18px; text-align:center;">
+      <div class="typing"><span></span><span></span><span></span></div>
+    </div>`;
+  try{
+    const res = await fetch("https://api.anthropic.com/v1/messages",{
+      method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body: JSON.stringify({
+        model:"claude-sonnet-4-6",
+        max_tokens:1000,
+        messages:[{role:"user", content:`You are the AI Nutritionist inside a premium fitness app called Vellum. A user with the goal of body recomposition asks: "${q}". Give a concise, practical, encouraging response (max 120 words), with specific food suggestions and approximate macros where relevant. Use plain text with line breaks, no markdown headers.`}]
+      })
+    });
+    const data = await res.json();
+    const text = data.content.map(c=>c.text||"").join("\n");
+    document.getElementById('dietResult').innerHTML = `
+      <div class="card analysis-block" style="padding:16px;">
+        <div class="eyebrow">AI Nutritionist</div>
+        <p style="white-space:pre-wrap;">${text}</p>
+      </div>`;
+  }catch(e){
+    document.getElementById('dietResult').innerHTML = `<div class="card-meta">Could not reach the AI Nutritionist. Please try again.</div>`;
+  }finally{
+    btn.textContent = 'Generate Suggestion';
+    btn.disabled = false;
+  }
+}
+</script>
+</body>
+</html>
